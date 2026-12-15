@@ -1,3 +1,12 @@
+/* Assignement1 Interrupts, timers and peripherals (FreeRTOS / STM32F103)
+ *
+ * - Configure SysTick to generate a 1 ms interrupt.
+ * - Implement a millisecond counter.
+ * - Create delay_ms() using the counter.
+ * - Compare a busy-wait delay with interrupt-based timing.
+ * - Understand interrupt service routines and volatile variables.
+ */
+
 #include "FreeRTOS.h"
 #include "task.h"
 #include "timer.h"
