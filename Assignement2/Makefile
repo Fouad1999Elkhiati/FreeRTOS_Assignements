@@ -9,6 +9,7 @@ TARGET  = firmware
 # --- Sources ---
 SRCS  = src/main.c \
         src/startup_stm32f103.c \
+	src/syscalls.c \
         freertos/tasks.c \
         freertos/list.c \
         freertos/queue.c \
