@@ -11,7 +11,7 @@ void vTask1( void * pvParameters )
         /* Print out the name of the current task task. */
         char outbuf[128];
         setvbuf(stdout, outbuf, _IOLBF, sizeof outbuf);   /* send output one full line at a time */
-	printf("Task 1 is running\n");
+        printf("Task 1 is running\n");
 
         /* Delay for a period. */
         vTaskDelay(pdMS_TO_TICKS(1000));
