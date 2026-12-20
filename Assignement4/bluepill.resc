@@ -1,0 +1,21 @@
+
+:name: Assignement2 FreeRTOS task creation and delete
+:description: STM32F103 Blue Pill - FreeRTOS
+
+mach create "bluepill"
+machine LoadPlatformDescription @platforms/cpus/stm32f103.repl
+
+$bin ?= @firmware.elf
+sysbus LoadELF $bin
+
+# USART1 analyzer
+showAnalyzer sysbus.usart1
+
+# GDB server
+machine StartGdbServer 3333
+
+emulation SetGlobalQuantum "0.0001"
+machine SetAdvanceImmediately false
+cpu AddHook `sysbus GetSymbolAddress "renode_print"` "print ''.join(chr(machine.SystemBus.ReadByte(self.GetRegister(0).RawValue + i)) for i in range(self.GetRegister(1).RawValue)).rstrip('\n')"
+
+start
