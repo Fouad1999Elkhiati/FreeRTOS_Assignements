@@ -12,10 +12,10 @@
 #define TASK2_STACK_SIZE       256
 #define STATS_STACK_SIZE       512
 
-#define TASK_LIST_BUFFER_SIZE  512
-#define RUNTIME_BUFFER_SIZE    512
+/* Shared by vTaskList() and vTaskGetRunTimeStats(). */
+#define STATS_TEXT_BUFFER_SIZE configSTATS_BUFFER_MAX_LENGTH
 
-#define TRACE_BUFFER_SIZE      256
+#define TRACE_BUFFER_SIZE      64
 #define TRACE_DURATION_MS      5000
 
 /* -------------------------------------------------
@@ -75,7 +75,6 @@ typedef struct
     uint32_t startTime;
     uint32_t duration;
     const char *taskName;
-
 } TaskTraceEvent;
 
 static TaskTraceEvent traceBuffer[TRACE_BUFFER_SIZE];
@@ -279,8 +278,8 @@ void vTask2(void *pvParameters)
 
 void vStatsTask(void *pvParameters)
 {
-    static char taskListBuffer[TASK_LIST_BUFFER_SIZE];
-    static char runtimeStatsBuffer[RUNTIME_BUFFER_SIZE];
+    /* One buffer is enough: each text is printed before the next is built. */
+    static char statsTextBuffer[STATS_TEXT_BUFFER_SIZE];
 
     /* Reference time for the fixed period: set ONCE, before the loop. */
     TickType_t xLastWakeTime = xTaskGetTickCount();
@@ -304,9 +303,9 @@ void vStatsTask(void *pvParameters)
         printf("               TASK LIST\n");
         printf("========================================\n");
 
-        vTaskList(taskListBuffer);
+        vTaskList(statsTextBuffer);
 
-        printf("%s\n", taskListBuffer);
+        printf("%s\n", statsTextBuffer);
 
         /* Display cumulative runtime statistics. */
 
@@ -315,9 +314,9 @@ void vStatsTask(void *pvParameters)
         printf("           RUNTIME STATISTICS\n");
         printf("========================================\n");
 
-        vTaskGetRunTimeStats(runtimeStatsBuffer);
+        vTaskGetRunTimeStats(statsTextBuffer);
 
-        printf("%s\n", runtimeStatsBuffer);
+        printf("%s\n", statsTextBuffer);
 
         printf("========================================\n");
 
@@ -332,15 +331,6 @@ void vStatsTask(void *pvParameters)
 
         taskEXIT_CRITICAL();
     }
-}
-
-
-/* =================================================
- * TICK HOOK
- * ================================================= */
-
-void vApplicationTickHook(void)
-{
 }
 
 
