@@ -148,9 +148,7 @@ void vTaskTraceSwitchedIn(void)
 
 
 /* =================================================
- * STOP RECORDING AND PRINT EXECUTION TIMELINE
- *
- * Called from the Stats task.
+ * PRINT EXECUTION TIMELINE
  * ================================================= */
 
 static void vPrintExecutionTimeline(void)
