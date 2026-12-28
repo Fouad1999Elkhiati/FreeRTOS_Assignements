@@ -155,51 +155,9 @@ void vTaskTraceSwitchedIn(void)
 
 static void vPrintExecutionTimeline(void)
 {
-    uint32_t now;
-    uint32_t count;
-    uint32_t overflow;
     uint32_t i;
-
-    /* Stop recording atomically. */
-
-    taskENTER_CRITICAL();
-
     traceEnabled = pdFALSE;
-
-    now = (uint32_t)portGET_RUN_TIME_COUNTER_VALUE();
-
-    /* Close the final execution interval. */
-
-    if (traceHasCurrentTask == pdTRUE)
-    {
-        if (traceIndex < TRACE_BUFFER_SIZE)
-        {
-            traceBuffer[traceIndex].startTime =
-                currentTaskStartTime;
-
-            traceBuffer[traceIndex].duration =
-                now - currentTaskStartTime;
-
-            traceBuffer[traceIndex].taskName =
-                currentTaskName;
-
-            traceIndex++;
-        }
-        else
-        {
-            traceOverflow++;
-        }
-
-        traceHasCurrentTask = pdFALSE;
-    }
-
-    count = traceIndex;
-    overflow = traceOverflow;
-
-    taskEXIT_CRITICAL();
-
-    /* Print the recorded timeline. */
-
+    
     printf("\n");
     printf("============================================================\n");
     printf("                  TASK EXECUTION TIMELINE\n");
@@ -213,7 +171,7 @@ static void vPrintExecutionTimeline(void)
 
     printf("------------------------------------------------------------\n");
 
-    for (i = 0; i < count; i++)
+    for (i = 0; i < traceIndex; i++)
     {
         printf("%-5lu %-12s %-15lu %-15lu\n",
                (unsigned long)i,
@@ -224,8 +182,8 @@ static void vPrintExecutionTimeline(void)
 
     printf("------------------------------------------------------------\n");
 
-    printf("Recorded events : %lu\n", (unsigned long)count);
-    printf("Lost events     : %lu\n", (unsigned long)overflow);
+    printf("Recorded events : %lu\n", (unsigned long)traceIndex);
+    printf("Lost events     : %lu\n", (unsigned long)traceOverflow);
 
     printf("============================================================\n");
     printf("Start in ticks (1 tick = %lu ms), duration in microseconds.\n",
