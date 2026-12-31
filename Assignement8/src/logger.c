@@ -1,15 +1,18 @@
-#include <stdio.h>
 #include <string.h>
 
 #include "logger.h"
 #include "task.h"
 #include "queue.h"
 
-#define LOGGER_STACK_SIZE 256
+/* Output function, in syscalls.c. */
+int _write(int fd, char *buf, int len);
+
+#define LOGGER_STACK_SIZE 128
 
 typedef struct
 {
-    char text[LOG_MSG_SIZE];
+    uint8_t length;
+    char    text[LOG_MSG_SIZE - 1];
 } LogMessage_t;
 
 static StaticQueue_t logQueueControl;
@@ -20,7 +23,7 @@ static volatile uint32_t logLost = 0;
 static StaticTask_t loggerTCB;
 static StackType_t  loggerStack[LOGGER_STACK_SIZE];
 
-/* The only task that prints: no lock is needed around printf. */
+/* The only task that prints: no lock is needed for the output. */
 static void vLoggerTask(void *pvParameters)
 {
     LogMessage_t msg;
@@ -31,7 +34,7 @@ static void vLoggerTask(void *pvParameters)
     {
         if (xQueueReceive(logQueue, &msg, portMAX_DELAY) == pdTRUE)
         {
-            printf("%s\n", msg.text);
+            (void)_write(1, msg.text, msg.length);
         }
     }
 }
@@ -49,8 +52,15 @@ BaseType_t Logger_Write(const char *text, TickType_t ticksToWait)
 {
     LogMessage_t msg;
 
-    strncpy(msg.text, text, sizeof(msg.text) - 1U);
-    msg.text[sizeof(msg.text) - 1U] = '\0';
+    size_t length = strlen(text);
+
+    if (length > (sizeof(msg.text) - 1U))
+    {
+        length = sizeof(msg.text) - 1U;
+    }
+    memcpy(msg.text, text, length);
+    msg.text[length] = '\n';
+    msg.length = (uint8_t)(length + 1U);
 
     if (xQueueSend(logQueue, &msg, ticksToWait) != pdTRUE)
     {

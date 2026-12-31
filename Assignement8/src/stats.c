@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include <string.h>
 
 #include "stats.h"
@@ -6,11 +5,16 @@
 #include "trace.h"
 #include "logger.h"
 
-#define STATS_STACK_SIZE   512
+#define STATS_STACK_SIZE   256
 #define STATS_PERIOD_MS    5000
 #define RUNTIME_TIMER_HZ   1250000UL
 #define COUNTS_PER_TICK    (RUNTIME_TIMER_HZ / configTICK_RATE_HZ)
-#define COUNTS_TO_US(c)    ((uint32_t)(((uint64_t)(c) * 1000000UL) / RUNTIME_TIMER_HZ))
+/* 1 count = 0.8 us, so us = counts - counts / 5 (rounded up): 32-bit only. */
+#define COUNTS_TO_US(c)    ((c) - (((c) + 4UL) / 5UL))
+
+#if (RUNTIME_TIMER_HZ != 1250000UL) || (configTICK_RATE_HZ != 1000)
+#error "Update COUNTS_TO_US() and the printed tick duration"
+#endif
 
 #define LINE_60  "============================================================"
 #define DASH_60  "------------------------------------------------------------"
@@ -24,6 +28,49 @@ static char         statsTextBuffer[configSTATS_BUFFER_MAX_LENGTH];
 static void prvPrint(const char *line)
 {
     (void)Logger_Write(line, portMAX_DELAY);
+}
+
+/* Add text, then spaces up to the column width. Much faster than snprintf. */
+static char *prvAddText(char *out, const char *text, uint32_t width)
+{
+    while (*text != '\0')
+    {
+        *out++ = *text++;
+        if (width > 0U)
+        {
+            width--;
+        }
+    }
+    while (width > 0U)
+    {
+        *out++ = ' ';
+        width--;
+    }
+    *out = '\0';
+    return out;
+}
+
+static char *prvAddNumber(char *out, uint32_t value, uint32_t width)
+{
+    char  digits[11];
+    char *p = &digits[10];
+
+    *p = '\0';
+    do
+    {
+        *--p = (char)('0' + (value % 10U));
+        value /= 10U;
+    } while (value != 0U);
+
+    return prvAddText(out, p, width);
+}
+
+static void prvPrintValue(const char *label, uint32_t value)
+{
+    char line[LOG_MSG_SIZE];
+
+    (void)prvAddNumber(prvAddText(line, label, 0), value, 0);
+    prvPrint(line);
 }
 
 /* Send a multi-line text one line at a time. */
@@ -66,27 +113,25 @@ static void prvPrintTimeline(const TraceBank_t *bank)
 
     for (i = 0; i < bank->count; i++)
     {
-        snprintf(line, sizeof(line), "%-5lu %-12s %-15lu %-15lu",
-                 (unsigned long)i,
-                 bank->events[i].taskName,
-                 (unsigned long)(bank->events[i].startTime / COUNTS_PER_TICK),
-                 (unsigned long)COUNTS_TO_US(bank->events[i].duration));
+        const TaskTraceEvent *event = &bank->events[i];
+        uint32_t end = (i + 1U < bank->count) ? event[1].startTime : bank->endTime;
+        char    *out = line;
+
+        out = prvAddNumber(out, i, 6);
+        out = prvAddText(out, event->taskName, 13);
+        out = prvAddNumber(out, event->startTime / COUNTS_PER_TICK, 16);
+        (void)prvAddNumber(out, COUNTS_TO_US(end - event->startTime), 0);
         prvPrint(line);
     }
 
     prvPrint(DASH_60);
 
-    snprintf(line, sizeof(line), "Recorded events : %lu", (unsigned long)bank->count);
-    prvPrint(line);
-    snprintf(line, sizeof(line), "Lost events     : %lu", (unsigned long)bank->lost);
-    prvPrint(line);
-    snprintf(line, sizeof(line), "Lost messages   : %lu", (unsigned long)Logger_GetLost());
-    prvPrint(line);
+    prvPrintValue("Recorded events : ", bank->count);
+    prvPrintValue("Lost events     : ", bank->lost);
+    prvPrintValue("Lost messages   : ", Logger_GetLost());
 
     prvPrint(LINE_60);
-    snprintf(line, sizeof(line), "Start in ticks (1 tick = %lu ms), duration in us.",
-             (unsigned long)(1000UL / configTICK_RATE_HZ));
-    prvPrint(line);
+    prvPrint("Start in ticks (1 tick = 1 ms), duration in us.");
 }
 
 static void vStatsTask(void *pvParameters)

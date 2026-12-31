@@ -5,7 +5,7 @@
 /* Small heap for newlib (printf/malloc), so the linker script needs no 'end' symbol */
 void *_sbrk(ptrdiff_t incr)
 {
-    static char heap[2048];
+    static char heap[256];
     static char *brk = heap;
 
     if (brk + incr > heap + sizeof heap) {

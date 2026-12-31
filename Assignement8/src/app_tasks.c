@@ -3,7 +3,7 @@
 #include "app_tasks.h"
 #include "logger.h"
 
-#define APP_STACK_SIZE 256
+#define APP_STACK_SIZE 128
 
 typedef struct
 {

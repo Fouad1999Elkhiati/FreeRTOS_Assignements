@@ -1,5 +1,3 @@
-#include <stdio.h>
-
 #include "FreeRTOS.h"
 #include "task.h"
 #include "app_tasks.h"
@@ -8,8 +6,6 @@
 
 #define STATS_PRIORITY   1   /* just above idle */
 #define LOGGER_PRIORITY  1   /* same as Stats: fewer context switches */
-
-static char stdoutBuffer[128];
 
 static StaticTask_t idleTaskTCB;
 static StackType_t  idleTaskStack[configMINIMAL_STACK_SIZE];
@@ -52,14 +48,12 @@ void vApplicationGetIdleTaskMemory(
 
 int main(void)
 {
-    setvbuf(stdout, stdoutBuffer, _IOLBF, sizeof(stdoutBuffer));
-
     Logger_Init(LOGGER_PRIORITY);
     Stats_Init(STATS_PRIORITY);
     AppTasks_Init();
 
-    /* Before the scheduler starts, main() can print directly. */
-    printf("All tasks created successfully.\n");
+    /* Waits in the queue until the scheduler starts the Logger. */
+    (void)Logger_Write("All tasks created successfully.", 0);
 
     vTaskStartScheduler();
 

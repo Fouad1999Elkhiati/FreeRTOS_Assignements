@@ -21,8 +21,8 @@ void vTaskTraceSwitchedIn(void)
             TaskTraceEvent *event = &bank->events[bank->count];
 
             event->startTime = currentTaskStartTime;
-            event->duration  = now - currentTaskStartTime;
             event->taskName  = currentTaskName;
+            bank->endTime    = now;
             bank->count++;
         }
         else

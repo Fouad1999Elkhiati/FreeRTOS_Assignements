@@ -3,7 +3,7 @@
 
 #include "FreeRTOS.h"
 
-#define LOG_MSG_SIZE      64
+#define LOG_MSG_SIZE      64   /* 1 length byte + 62 characters + newline */
 #define LOG_QUEUE_LENGTH  8
 
 void       Logger_Init(UBaseType_t priority);

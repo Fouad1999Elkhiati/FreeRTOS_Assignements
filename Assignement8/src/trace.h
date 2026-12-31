@@ -3,18 +3,18 @@
 
 #include <stdint.h>
 
-#define TRACE_BANK_SIZE  128
+#define TRACE_BANK_SIZE  192
 
 typedef struct
 {
-    uint32_t    startTime;
-    uint32_t    duration;
+    uint32_t    startTime;   /* the interval ends when the next one starts */
     const char *taskName;
 } TaskTraceEvent;
 
 typedef struct
 {
     TaskTraceEvent events[TRACE_BANK_SIZE];
+    uint32_t       endTime;  /* end of the last recorded interval */
     uint32_t       count;
     uint32_t       lost;
 } TraceBank_t;

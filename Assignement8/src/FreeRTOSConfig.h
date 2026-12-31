@@ -20,7 +20,7 @@
 /* --- Mémoire --- */
 #define configSUPPORT_STATIC_ALLOCATION       1
 #define configSUPPORT_DYNAMIC_ALLOCATION      1
-#define configTOTAL_HEAP_SIZE                 ( 2 * 1024 ) 
+#define configTOTAL_HEAP_SIZE                 ( 768 )   /* only vTaskList() and vTaskGetRunTimeStats() use it */
 
 /* --- Hooks (désactivés) --- */
 #define configUSE_IDLE_HOOK                   0
